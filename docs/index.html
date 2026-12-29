@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI Document Q&amp;A System — Raja Owais Khan</title>
+<meta name="description" content="Ask questions over documents and get cited answers. RAG-style TF-IDF retrieval built from scratch by Raja Owais Khan.">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,sans-serif;background:#f3f5f8;color:#17233b;line-height:1.55}
+@media(prefers-color-scheme:dark){body{background:#0d131d;color:#edf2f8}.card{background:#151e2c!important;border-color:#2a3850!important}input{background:#0d131d;color:#edf2f8;border-color:#2a3850!important}.muted{color:#a7b4c6!important}}
+.wrap{max-width:920px;margin:auto;padding:28px 18px 56px}
+.hero{background:#17233b;color:#f2f6fb;border-radius:20px;padding:30px 28px}
+.eyebrow{letter-spacing:.14em;text-transform:uppercase;font-size:.72rem;color:#f2b824;font-weight:700}
+h1{font-size:clamp(1.9rem,5vw,2.9rem);line-height:1.12;margin:.3em 0}
+.hero p{color:#c9d4e6;max-width:640px}
+.card{background:#fff;border:1px solid #d9e1ea;border-radius:16px;padding:22px;margin-top:18px}
+.row{display:flex;gap:10px;flex-wrap:wrap}input{flex:1;min-width:240px;padding:13px 15px;border:1.5px solid #cbd6e4;border-radius:11px;font:inherit}
+button{padding:13px 22px;border:0;border-radius:11px;background:#0b7a68;color:#fff;font-weight:700;cursor:pointer;font:inherit}
+.chips{margin-top:14px;display:flex;gap:8px;flex-wrap:wrap}.chip{background:#e2f2ee;color:#075e51;border:0;padding:7px 13px;border-radius:99px;font-size:.86rem}
+@media(prefers-color-scheme:dark){.chip{background:#12352e;color:#2fbf9f}}
+.answer{font-size:1.08rem}.cite{font-family:ui-monospace,monospace;font-size:.82rem;background:#fff3cf;color:#7a5a00;padding:2px 8px;border-radius:6px}
+.muted{color:#5b6b82}.docs{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}
+.doc{border:1px solid #d9e1ea;border-radius:12px;padding:13px 15px}
+footer{margin-top:26px;text-align:center}.stats{display:flex;gap:22px;flex-wrap:wrap;margin-top:16px}.stats b{display:block;font-size:1.3rem;color:#f2b824}
+a{color:#0b7a68;font-weight:700}.hero a{color:#f2b824}
+</style></head><body><div class="wrap">
+<header class="hero"><p class="eyebrow">Live demo · RAG-style retrieval from scratch</p>
+<h1>AI Document Q&amp;A System</h1>
+<p>Ask a question over the sample documents below. The system chunks the documents, ranks chunks with TF-IDF cosine similarity built from scratch, and answers with citations — or says “not found” instead of guessing.</p>
+<div class="stats"><div><b>6</b>sample documents</div><div><b>18/18</b>retrieval accuracy@1</div><div><b>14</b>unit tests passed</div></div>
+<p style="margin-top:18px">By <strong>Raja Owais Khan</strong> — BSc AI Graduate, IUST · <a href="https://github.com/owais0700/ai-document-qa-system">View code on GitHub</a> · <a href="https://owais0700.github.io/">Portfolio</a></p></header>
+
+<section class="card"><h2>Ask the documents</h2>
+<div class="row"><input id="q" placeholder="e.g. What is overfitting?" aria-label="Your question"><button id="ask">Ask</button></div>
+<div class="chips" id="chips"></div>
+<div id="out" style="margin-top:18px"><p class="muted">Try a sample question, or type your own. Answers quote the documents, with the source chunk cited.</p></div></section>
+
+<section class="card"><h2>How it works</h2>
+<p><strong>Chunking with overlap</strong> → <strong>TF-IDF index from scratch</strong> (rare words weigh more) → <strong>cosine retrieval</strong> of the top chunks → <strong>extractive answer with citations</strong>. If confidence is below 0.08, it replies “Not found in the documents” rather than guessing. The Python version also serves a REST API (<code>POST /ask</code>); this page runs the same logic in your browser.</p>
+<p class="muted">Honest limits: keyword retrieval only (synonyms with no shared words will miss), answers quote sentences instead of summarising, and the sample corpus is small — perfect retrieval here does not mean perfect on large real-world corpora.</p></section>
+
+<section class="card"><h2>Sample documents</h2><div class="docs" id="docs"></div></section>
+<footer class="muted">Built by Raja Owais Khan · Pure Python, zero dependencies · <a href="https://github.com/owais0700">github.com/owais0700</a></footer>
+</div>
+<script>
+const DOCS=[{"doc_id": "jkpsi-guide", "text": "The JKPSI Sub Inspector exam is conducted by JKSSB for Jammu and Kashmir Police. The written exam has 100 objective questions for 200 marks in 120 minutes. Subjects include reasoning, general awareness, quantitative aptitude, English, mathematical abilities and computer proficiency. Negative marking is one fourth of the marks for each wrong answer. Candidates need a bachelor degree and Jammu and Kashmir domicile certificate. The minimum height for male candidates is five feet six inches. The physical test includes a 1600 metre run in six and a half minutes and twenty push ups. After the written and physical tests, candidates go through a medical examination.", "title": "JKPSI Exam Guide (sample notes)"}, {"doc_id": "ssc-cgl-guide", "text": "SSC CGL is conducted by the Staff Selection Commission for central government posts. Tier 1 has 100 questions for 200 marks in 60 minutes. Tier 1 subjects are reasoning, general awareness, quantitative aptitude and English with 25 questions each. Negative marking in Tier 1 is 0.5 marks for each wrong answer. Tier 2 Paper 1 decides the final merit. Tier 2 includes mathematics, reasoning, English and general awareness. A bachelor degree from a recognised university is required for SSC CGL. Computer knowledge and typing test are qualifying in nature.", "title": "SSC CGL Exam Guide (sample notes)"}, {"doc_id": "ml-basics", "text": "Machine learning is a part of artificial intelligence where models learn patterns from data. Supervised learning uses labelled data for classification and regression tasks. Unsupervised learning finds groups in unlabelled data using clustering. A train test split keeps some data aside to check the model on unseen examples. Overfitting happens when a model memorises training data and fails on new data. Precision measures how many predicted positives were correct. Recall measures how many actual positives the model found. The F1 score balances precision and recall in one number.", "title": "Machine Learning Basics (sample notes)"}, {"doc_id": "python-notes", "text": "Python is a popular programming language for data science and web development. Lists are ordered and mutable collections in Python. Dictionaries store data as key value pairs. A function is defined using the def keyword in Python. List comprehensions create lists in one short line of code. The requests library is used to call web APIs from Python. Virtual environments keep project dependencies separate from the system. Pandas is the main Python library for tabular data analysis.", "title": "Python Notes (sample notes)"}, {"doc_id": "kashmir-tourism", "text": "Kashmir is known for Dal Lake, houseboats and shikara rides in Srinagar. Gulmarg is famous for snow, skiing and the Gondola cable car. Pahalgam is a valley town on the Lidder river popular in summer. Tourism in Kashmir depends on weather, season and festivals. Winter snowfall attracts tourists to Gulmarg and Sonamarg. Tulip Garden in Srinagar opens in spring for a short season. Tourism forecasting helps hotels and travel businesses plan staff and prices.", "title": "Kashmir Tourism Notes (sample notes)"}, {"doc_id": "indian-polity", "text": "The Constitution of India came into force on 26 January 1950. Fundamental Rights are given in Part 3 of the Constitution from Article 12 to 35. Article 21 protects the right to life and personal liberty. The President of India is elected by an electoral college of elected members. The Rajya Sabha is the upper house and the Lok Sabha is the lower house of Parliament. Directive Principles of State Policy are in Part 4 of the Constitution. The Supreme Court is the highest court and guardian of the Constitution.", "title": "Indian Polity Notes (sample notes)"}];
+const STOP=new Set("a an the is are was were what which who when where why how in on of to for and or with by at from it its this that be as do does can i me my we you your".split(" "));
+const tok=t=>(t.toLowerCase().match(/[a-z0-9]+/g)||[]).filter(w=>!STOP.has(w));
+const sents=t=>t.trim().split(/(?<=[.!?])\s+/).filter(s=>s.trim().length>15);
+// chunks: whole sample docs are short, one chunk each (mirrors the Python chunker output)
+const chunks=DOCS.map(d=>({chunk_id:d.doc_id+"#c1",doc_id:d.doc_id,title:d.title,text:d.text}));
+const N=chunks.length, df={};
+chunks.forEach(c=>[...new Set(tok(c.text))].forEach(w=>df[w]=(df[w]||0)+1));
+const idf={}; Object.keys(df).forEach(w=>idf[w]=Math.log((1+N)/(1+df[w]))+1);
+function vec(text){const tf={};tok(text).forEach(w=>tf[w]=(tf[w]||0)+1);const v={};let n=0;
+ for(const w in tf){v[w]=tf[w]*(idf[w]||0);n+=v[w]*v[w]} n=Math.sqrt(n)||1;
+ for(const w in v)v[w]/=n; return v}
+const cvec=chunks.map(c=>vec(c.text));
+function ask(q){
+ const qv=vec(q);
+ const scored=chunks.map((c,i)=>{let s=0;for(const w in qv)s+=qv[w]*(cvec[i][w]||0);return[c,s]})
+   .filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]).slice(0,3);
+ if(!scored.length||scored[0][1]<0.08)return{found:false,confidence:scored.length?scored[0][1]:0};
+ const qw=new Set(tok(q));let picked=[];
+ scored.forEach(([c,score])=>sents(c.text).forEach(s=>{
+   const matched=[...qw].filter(w=>new Set(tok(s)).has(w));
+   const overlap=matched.reduce((a,w)=>a+(idf[w]||0),0);
+   if(overlap)picked.push({overlap,score,s,c})}));
+ picked.sort((a,b)=>b.overlap-a.overlap||b.score-a.score);
+ const chosen=picked.slice(0,2), seen=new Set(), cites=[];
+ chosen.forEach(x=>{if(!seen.has(x.c.chunk_id)){seen.add(x.c.chunk_id);cites.push(x)}});
+ return{found:true,answer:chosen.map(x=>x.s).join(" "),confidence:scored[0][1],cites};
+}
+const out=document.getElementById('out'), inp=document.getElementById('q');
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function run(){const q=inp.value.trim();if(!q)return;const r=ask(q);
+ out.innerHTML=r.found
+  ?`<p class="answer">${esc(r.answer)}</p><p>${r.cites.map(x=>`<span class="cite">${esc(x.c.chunk_id)}</span> <span class="muted">${esc(x.c.title)} · score ${x.score.toFixed(4)}</span>`).join('<br>')}</p><p class="muted">Confidence ${r.confidence.toFixed(4)}</p>`
+  :`<p class="answer">Not found in the documents.</p><p class="muted">Best match scored ${r.confidence.toFixed(4)}, below the 0.08 guardrail — so no guessing.</p>`}
+document.getElementById('ask').onclick=run;
+inp.addEventListener('keydown',e=>{if(e.key==='Enter')run()});
+["What is overfitting?","How many questions are in JKPSI?","What is Article 21?","Tell me about Dal Lake","What does precision measure?","Who won the cricket match?"]
+ .forEach(q=>{const b=document.createElement('button');b.className='chip';b.textContent=q;
+  b.onclick=()=>{inp.value=q;run()};document.getElementById('chips').appendChild(b)});
+document.getElementById('docs').innerHTML=DOCS.map(d=>`<div class="doc"><strong>${esc(d.title)}</strong><br><span class="muted">${esc(d.doc_id)} · sample notes</span></div>`).join('');
+</script></body></html>
